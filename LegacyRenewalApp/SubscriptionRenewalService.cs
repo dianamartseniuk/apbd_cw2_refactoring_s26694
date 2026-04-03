@@ -32,8 +32,8 @@ namespace LegacyRenewalApp
                 throw new ArgumentException("Payment method is required");
             }
 
-            string normalizedPlanCode = planCode.Trim().ToUpperInvariant();
-            string normalizedPaymentMethod = paymentMethod.Trim().ToUpperInvariant();
+            string normalizedPlanCode = Normalize(planCode);
+            string normalizedPaymentMethod = Normalize(paymentMethod);
 
             var customerRepository = new CustomerRepository();
             var planRepository = new SubscriptionPlanRepository();
@@ -50,6 +50,7 @@ namespace LegacyRenewalApp
             decimal discountAmount = 0m;
             string notes = string.Empty;
 
+            // TODO: switch statement + map, discount service
             if (customer.Segment == "Silver")
             {
                 discountAmount += baseAmount * 0.05m;
@@ -131,6 +132,7 @@ namespace LegacyRenewalApp
                 notes += "premium support included; ";
             }
 
+            // TODO: payment service
             decimal paymentFee = 0m;
             if (normalizedPaymentMethod == "CARD")
             {
@@ -215,6 +217,11 @@ namespace LegacyRenewalApp
             }
 
             return invoice;
+        }
+
+        private static string Normalize(string input)
+        {
+            return input.Trim().ToUpperInvariant();
         }
     }
 }
