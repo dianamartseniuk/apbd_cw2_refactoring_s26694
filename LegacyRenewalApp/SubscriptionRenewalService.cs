@@ -17,11 +17,8 @@ namespace LegacyRenewalApp
             string normalizedPlanCode = Normalize(planCode);
             string normalizedPaymentMethod = Normalize(paymentMethod);
 
-            var customerRepository = new CustomerRepository();
-            var planRepository = new SubscriptionPlanRepository();
-
-            var customer = customerRepository.GetById(customerId);
-            var plan = planRepository.GetByCode(normalizedPlanCode);
+            var customer = GetCustomer(customerId);
+            var plan = GetPlan(normalizedPlanCode);
 
             if (!customer.IsActive)
             {
@@ -201,6 +198,17 @@ namespace LegacyRenewalApp
             return invoice;
         }
 
+        private SubscriptionPlan GetPlan(string normalizedPlanCode)
+        {
+            var planRepository = new SubscriptionPlanRepository();
+            return planRepository.GetByCode(normalizedPlanCode);
+        }
+
+        private Customer GetCustomer(int customerId)
+        {
+            var customerRepository = new CustomerRepository();
+            return customerRepository.GetById(customerId);        
+        }
         private static void ValidateInputs(int customerId, string planCode, int seatCount, string paymentMethod)
         {
             if (customerId <= 0)
