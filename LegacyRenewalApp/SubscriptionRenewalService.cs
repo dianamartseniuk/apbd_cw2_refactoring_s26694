@@ -20,10 +20,7 @@ namespace LegacyRenewalApp
             var customer = GetCustomer(customerId);
             var plan = GetPlan(normalizedPlanCode);
 
-            if (!customer.IsActive)
-            {
-                throw new InvalidOperationException("Inactive customers cannot renew subscriptions");
-            }
+            ValidateCustomerCanRenew(customer);
 
             decimal baseAmount = plan.CalculateBaseAmount(seatCount);
             decimal discountAmount = 0m;
@@ -197,7 +194,6 @@ namespace LegacyRenewalApp
 
             return invoice;
         }
-
         private SubscriptionPlan GetPlan(string normalizedPlanCode)
         {
             var planRepository = new SubscriptionPlanRepository();
@@ -235,6 +231,13 @@ namespace LegacyRenewalApp
         private static string Normalize(string input)
         {
             return input.Trim().ToUpperInvariant();
+        }
+        private void ValidateCustomerCanRenew(Customer customer)
+        {
+            if (!customer.IsActive)
+            {
+                throw new InvalidOperationException("Inactive customers cannot renew subscriptions");
+            }        
         }
     }
 }
