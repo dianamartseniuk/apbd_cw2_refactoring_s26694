@@ -7,5 +7,10 @@ namespace LegacyRenewalApp
         public decimal MonthlyPricePerSeat { get; set; }
         public decimal SetupFee { get; set; }
         public bool IsEducationEligible { get; set; }
+
+        public decimal CalculateBaseAmount(int seatCount)
+        {
+            return (MonthlyPricePerSeat * seatCount * 12m) + SetupFee;
+        }
     }
 }
