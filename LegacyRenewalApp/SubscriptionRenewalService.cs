@@ -46,13 +46,11 @@ namespace LegacyRenewalApp
 
             if (customer.YearsWithCompany >= 5)
             {
-                discountAmount += baseAmount * 0.07m;
-                notes += "long-term loyalty discount; ";
+                ApplyDiscount(baseAmount, 0.07m, "long-term loyalty discount", ref discountAmount, ref notes);
             }
             else if (customer.YearsWithCompany >= 2)
             {
-                discountAmount += baseAmount * 0.03m;
-                notes += "basic loyalty discount; ";
+                ApplyDiscount(baseAmount, 0.03m, "basic loyalty discount", ref discountAmount, ref notes);
             }
 
             var seatDiscounts = new List<(int minSeats, decimal rate, string note)>
