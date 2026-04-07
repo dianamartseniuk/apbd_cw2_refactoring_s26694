@@ -36,24 +36,9 @@ namespace LegacyRenewalApp
                 notes += "minimum discounted subtotal applied; ";
             }
 
-            decimal supportFee = 0m;
-            if (includePremiumSupport)
-            {
-                if (normalizedPlanCode == "START")
-                {
-                    supportFee = 250m;
-                }
-                else if (normalizedPlanCode == "PRO")
-                {
-                    supportFee = 400m;
-                }
-                else if (normalizedPlanCode == "ENTERPRISE")
-                {
-                    supportFee = 700m;
-                }
-
-                notes += "premium support included; ";
-            }
+            var supportFeeResult = CalculateSupportFee(includePremiumSupport, normalizedPlanCode, notes);
+            decimal supportFee = supportFeeResult.Amount;
+            notes = supportFeeResult.Notes;
 
             // TODO: payment service
             decimal paymentFee = 0m;
@@ -305,10 +290,48 @@ namespace LegacyRenewalApp
                 Notes = notes
             };
         }
+
+        private static FeeCalculationResult CalculateSupportFee(
+            bool includePremiumSupport,
+            string normalizedPlanCode,
+            string notes)
+        {
+            decimal supportFee = 0m;
+
+            if (includePremiumSupport)
+            {
+                if (normalizedPlanCode == "START")
+                {
+                    supportFee = 250m;
+                }
+                else if (normalizedPlanCode == "PRO")
+                {
+                    supportFee = 400m;
+                }
+                else if (normalizedPlanCode == "ENTERPRISE")
+                {
+                    supportFee = 700m;
+                }
+
+                notes += "premium support included; ";
+            }
+
+            return new FeeCalculationResult
+            {
+                Amount = supportFee,
+                Notes = notes
+            };
+        }
     }
     public class DiscountCalculationResult
     {
         public decimal DiscountAmount { get; set; }
+        public string Notes { get; set; } = string.Empty;
+    }
+
+    public class FeeCalculationResult
+    {
+        public decimal Amount { get; set; }
         public string Notes { get; set; } = string.Empty;
     }
 }
