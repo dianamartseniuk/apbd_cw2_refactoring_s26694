@@ -1,11 +1,34 @@
 using System;
-using System.Collections.Generic;
 
 namespace LegacyRenewalApp
 {
     public class SubscriptionRenewalService
     {
+        private readonly DiscountCalculator _discountCalculator;
+        private readonly PaymentFeeCalculator _paymentFeeCalculator;
+        private readonly TaxRateProvider _taxRateProvider;
         private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
+
+        public SubscriptionRenewalService(
+            DiscountCalculator discountCalculator,
+            PaymentFeeCalculator paymentFeeCalculator,
+            TaxRateProvider taxRateProvider,
+            IBillingGateway billingGateway)
+        {
+            _discountCalculator = discountCalculator;
+            _paymentFeeCalculator = paymentFeeCalculator;
+            _taxRateProvider = taxRateProvider;
+            _billingGateway = billingGateway;
+        }
+
+        public SubscriptionRenewalService()
+            : this(
+                new DiscountCalculator(),
+                new PaymentFeeCalculator(),
+                new TaxRateProvider(),
+                new LegacyBillingGatewayAdapter())
+        {
+        }
         public RenewalInvoice CreateRenewalInvoice(
             int customerId,
             string planCode,
@@ -26,8 +49,8 @@ namespace LegacyRenewalApp
 
             decimal baseAmount = plan.CalculateBaseAmount(seatCount);
             
-            var discountCalculator = new DiscountCalculator();
-            var discountResult = discountCalculator.Calculate(customer, plan, baseAmount, seatCount, useLoyaltyPoints);            decimal discountAmount = discountResult.DiscountAmount;
+            var discountResult = _discountCalculator.Calculate(customer, plan, baseAmount, seatCount, useLoyaltyPoints);            
+            decimal discountAmount = discountResult.DiscountAmount;
             string notes = discountResult.Notes;
 
             var subtotalResult = ApplyMinimumDiscountedSubtotal(baseAmount, discountAmount, notes);
@@ -38,8 +61,7 @@ namespace LegacyRenewalApp
             decimal supportFee = supportFeeResult.Amount;
             notes = supportFeeResult.Notes;
 
-            var paymentFeeCalculator = new PaymentFeeCalculator();
-            var paymentFeeResult = paymentFeeCalculator.Calculate(
+            var paymentFeeResult = _paymentFeeCalculator.Calculate(
                 normalizedPaymentMethod,
                 subtotalAfterDiscount,
                 supportFee,
@@ -48,8 +70,7 @@ namespace LegacyRenewalApp
             decimal paymentFee = paymentFeeResult.Amount;
             notes = paymentFeeResult.Notes;
 
-            var taxRateProvider = new TaxRateProvider();
-            decimal taxRate = taxRateProvider.GetTaxRate(customer.Country);
+            decimal taxRate = _taxRateProvider.GetTaxRate(customer.Country);
 
             decimal taxBase = subtotalAfterDiscount + supportFee + paymentFee;
             decimal taxAmount = taxBase * taxRate;
