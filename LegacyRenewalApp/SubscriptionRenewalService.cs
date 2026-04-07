@@ -47,7 +47,8 @@ namespace LegacyRenewalApp
             decimal paymentFee = paymentFeeResult.Amount;
             notes = paymentFeeResult.Notes;
 
-            decimal taxRate = GetTaxRate(customer.Country);
+            var taxRateProvider = new TaxRateProvider();
+            decimal taxRate = taxRateProvider.GetTaxRate(customer.Country);
 
             decimal taxBase = subtotalAfterDiscount + supportFee + paymentFee;
             decimal taxAmount = taxBase * taxRate;
@@ -154,21 +155,6 @@ namespace LegacyRenewalApp
                 Amount = supportFee,
                 Notes = notes
             };
-        }        private static decimal GetTaxRate(string country)
-        {
-            switch (country)
-            {
-                case "Poland":
-                    return 0.23m;
-                case "Germany":
-                    return 0.19m;
-                case "Czech Republic":
-                    return 0.21m;
-                case "Norway":
-                    return 0.25m;
-                default:
-                    return 0.20m;
-            }
         }
 
         private static RenewalInvoice BuildInvoice(
