@@ -24,57 +24,10 @@ namespace LegacyRenewalApp
             ValidateCustomerCanRenew(customer);
 
             decimal baseAmount = plan.CalculateBaseAmount(seatCount);
-            decimal discountAmount = 0m;
-            string notes = string.Empty;
-
-            // TODO: switch statement + map, discount service
-            var segmentDiscounts = new Dictionary<string, (decimal rate, string note)>
-            {
-                ["Silver"] = (0.05m, "silver discount"),
-                ["Gold"] = (0.10m, "gold discount"),
-                ["Platinum"] = (0.15m, "platinum discount")
-            };
-
-            if (segmentDiscounts.TryGetValue(customer.Segment, out var discount))
-            {
-                ApplyDiscount(baseAmount, discount.rate, discount.note, ref discountAmount, ref notes);
-            }
-            else if (customer.Segment == "Education" && plan.IsEducationEligible)
-            {
-                ApplyDiscount(baseAmount, 0.20m, "education discount", ref discountAmount, ref notes);
-            }
-
-            if (customer.YearsWithCompany >= 5)
-            {
-                ApplyDiscount(baseAmount, 0.07m, "long-term loyalty discount", ref discountAmount, ref notes);
-            }
-            else if (customer.YearsWithCompany >= 2)
-            {
-                ApplyDiscount(baseAmount, 0.03m, "basic loyalty discount", ref discountAmount, ref notes);
-            }
-
-            var seatDiscounts = new List<(int minSeats, decimal rate, string note)>
-            {
-                (50, 0.12m, "large team discount"),
-                (20, 0.08m, "medium team discount"),
-                (10, 0.04m, "small team discount")
-            };
-
-            foreach (var (minSeats, rate, note) in seatDiscounts)
-            {
-                if (seatCount >= minSeats)
-                {
-                    ApplyDiscount(baseAmount, rate, note, ref discountAmount, ref notes);
-                    break;
-                }
-            }
-
-            if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
-            {
-                int pointsToUse = customer.LoyaltyPoints > 200 ? 200 : customer.LoyaltyPoints;
-                discountAmount += pointsToUse;
-                notes += $"loyalty points used: {pointsToUse}; ";
-            }
+            
+            var discountResult = CalculateDiscounts(customer, plan, baseAmount, seatCount, useLoyaltyPoints);
+            decimal discountAmount = discountResult.DiscountAmount;
+            string notes = discountResult.Notes;
 
             decimal subtotalAfterDiscount = baseAmount - discountAmount;
             if (subtotalAfterDiscount < 300m)
@@ -244,5 +197,75 @@ namespace LegacyRenewalApp
             discountAmount += baseAmount * rate;
             notes += note + "; ";
         }
+
+        private static DiscountCalculationResult CalculateDiscounts(
+            Customer customer,
+            SubscriptionPlan plan,
+            decimal baseAmount,
+            int seatCount,
+            bool useLoyaltyPoints)
+        {
+            decimal discountAmount = 0m;
+            string notes = string.Empty;
+
+            var segmentDiscounts = new Dictionary<string, (decimal rate, string note)>
+            {
+                ["Silver"] = (0.05m, "silver discount"),
+                ["Gold"] = (0.10m, "gold discount"),
+                ["Platinum"] = (0.15m, "platinum discount")
+            };
+
+            if (segmentDiscounts.TryGetValue(customer.Segment, out var discount))
+            {
+                ApplyDiscount(baseAmount, discount.rate, discount.note, ref discountAmount, ref notes);
+            }
+            else if (customer.Segment == "Education" && plan.IsEducationEligible)
+            {
+                ApplyDiscount(baseAmount, 0.20m, "education discount", ref discountAmount, ref notes);
+            }
+
+            if (customer.YearsWithCompany >= 5)
+            {
+                ApplyDiscount(baseAmount, 0.07m, "long-term loyalty discount", ref discountAmount, ref notes);
+            }
+            else if (customer.YearsWithCompany >= 2)
+            {
+                ApplyDiscount(baseAmount, 0.03m, "basic loyalty discount", ref discountAmount, ref notes);
+            }
+
+            var seatDiscounts = new List<(int minSeats, decimal rate, string note)>
+            {
+                (50, 0.12m, "large team discount"),
+                (20, 0.08m, "medium team discount"),
+                (10, 0.04m, "small team discount")
+            };
+
+            foreach (var (minSeats, rate, note) in seatDiscounts)
+            {
+                if (seatCount >= minSeats)
+                {
+                    ApplyDiscount(baseAmount, rate, note, ref discountAmount, ref notes);
+                    break;
+                }
+            }
+
+            if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
+            {
+                int pointsToUse = Math.Min(customer.LoyaltyPoints, 200);
+                discountAmount += pointsToUse;
+                notes += $"loyalty points used: {pointsToUse}; ";
+            }
+
+            return new DiscountCalculationResult
+            {
+                DiscountAmount = discountAmount,
+                Notes = notes
+            };
+        }
+    }
+    public class DiscountCalculationResult
+    {
+        public decimal DiscountAmount { get; set; }
+        public string Notes { get; set; } = string.Empty;
     }
 }
