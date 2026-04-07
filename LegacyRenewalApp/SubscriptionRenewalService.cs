@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace LegacyRenewalApp
 {
@@ -27,25 +28,20 @@ namespace LegacyRenewalApp
             string notes = string.Empty;
 
             // TODO: switch statement + map, discount service
-            if (customer.Segment == "Silver")
+            var segmentDiscounts = new Dictionary<string, (decimal rate, string note)>
             {
-                discountAmount += baseAmount * 0.05m;
-                notes += "silver discount; ";
-            }
-            else if (customer.Segment == "Gold")
+                ["Silver"] = (0.05m, "silver discount"),
+                ["Gold"] = (0.10m, "gold discount"),
+                ["Platinum"] = (0.15m, "platinum discount")
+            };
+
+            if (segmentDiscounts.TryGetValue(customer.Segment, out var discount))
             {
-                discountAmount += baseAmount * 0.10m;
-                notes += "gold discount; ";
-            }
-            else if (customer.Segment == "Platinum")
-            {
-                discountAmount += baseAmount * 0.15m;
-                notes += "platinum discount; ";
+                ApplyDiscount(baseAmount, discount.rate, discount.note, ref discountAmount, ref notes);
             }
             else if (customer.Segment == "Education" && plan.IsEducationEligible)
             {
-                discountAmount += baseAmount * 0.20m;
-                notes += "education discount; ";
+                ApplyDiscount(baseAmount, 0.20m, "education discount", ref discountAmount, ref notes);
             }
 
             if (customer.YearsWithCompany >= 5)
@@ -238,6 +234,17 @@ namespace LegacyRenewalApp
             {
                 throw new InvalidOperationException("Inactive customers cannot renew subscriptions");
             }        
+        }
+
+        private static void ApplyDiscount(
+        decimal baseAmount,
+        decimal rate,
+        string note,
+        ref decimal discountAmount,
+        ref string notes)
+        {
+            discountAmount += baseAmount * rate;
+            notes += note + "; ";
         }
     }
 }
