@@ -29,12 +29,9 @@ namespace LegacyRenewalApp
             decimal discountAmount = discountResult.DiscountAmount;
             string notes = discountResult.Notes;
 
-            decimal subtotalAfterDiscount = baseAmount - discountAmount;
-            if (subtotalAfterDiscount < 300m)
-            {
-                subtotalAfterDiscount = 300m;
-                notes += "minimum discounted subtotal applied; ";
-            }
+            var subtotalResult = ApplyMinimumDiscountedSubtotal(baseAmount, discountAmount, notes);
+            decimal subtotalAfterDiscount = subtotalResult.SubtotalAfterDiscount;
+            notes = subtotalResult.Notes;
 
             var supportFeeResult = CalculateSupportFee(includePremiumSupport, normalizedPlanCode, notes);
             decimal supportFee = supportFeeResult.Amount;
