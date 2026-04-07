@@ -49,23 +49,7 @@ namespace LegacyRenewalApp
             decimal paymentFee = paymentFeeResult.Amount;
             notes = paymentFeeResult.Notes;
 
-            decimal taxRate = 0.20m;
-            if (customer.Country == "Poland")
-            {
-                taxRate = 0.23m;
-            }
-            else if (customer.Country == "Germany")
-            {
-                taxRate = 0.19m;
-            }
-            else if (customer.Country == "Czech Republic")
-            {
-                taxRate = 0.21m;
-            }
-            else if (customer.Country == "Norway")
-            {
-                taxRate = 0.25m;
-            }
+            decimal taxRate = GetTaxRate(customer.Country);
 
             decimal taxBase = subtotalAfterDiscount + supportFee + paymentFee;
             decimal taxAmount = taxBase * taxRate;
@@ -345,6 +329,23 @@ namespace LegacyRenewalApp
                 Amount = paymentFee,
                 Notes = notes
             };
+        }
+
+        private static decimal GetTaxRate(string country)
+        {
+            switch (country)
+            {
+                case "Poland":
+                    return 0.23m;
+                case "Germany":
+                    return 0.19m;
+                case "Czech Republic":
+                    return 0.21m;
+                case "Norway":
+                    return 0.25m;
+                default:
+                    return 0.20m;
+            }
         }
     }
     public class DiscountCalculationResult
