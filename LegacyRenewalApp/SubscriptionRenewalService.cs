@@ -270,9 +270,18 @@ namespace LegacyRenewalApp
             if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
             {
                 int pointsToUse = Math.Min(customer.LoyaltyPoints, 200);
-                discountAmount += pointsToUse;
-                notes += $"loyalty points used: {pointsToUse}; ";
+                ApplyFixedDiscount(pointsToUse, $"loyalty points used: {pointsToUse}", ref discountAmount, ref notes);
             }
+        }
+
+        private static void ApplyFixedDiscount(
+            decimal amount,
+            string note,
+            ref decimal discountAmount,
+            ref string notes)
+        {
+            discountAmount += amount;
+            notes += note + "; ";
         }
 
         private static DiscountCalculationResult CalculateDiscounts(
