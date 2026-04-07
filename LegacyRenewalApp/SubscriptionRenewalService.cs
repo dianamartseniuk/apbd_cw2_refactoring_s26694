@@ -300,17 +300,17 @@ namespace LegacyRenewalApp
 
             if (includePremiumSupport)
             {
-                if (normalizedPlanCode == "START")
+                switch (normalizedPlanCode)
                 {
-                    supportFee = 250m;
-                }
-                else if (normalizedPlanCode == "PRO")
-                {
-                    supportFee = 400m;
-                }
-                else if (normalizedPlanCode == "ENTERPRISE")
-                {
-                    supportFee = 700m;
+                    case "START":
+                        supportFee = 250m;
+                        break;
+                    case "PRO":
+                        supportFee = 400m;
+                        break;
+                    case "ENTERPRISE":
+                        supportFee = 700m;
+                        break;
                 }
 
                 notes += "premium support included; ";
