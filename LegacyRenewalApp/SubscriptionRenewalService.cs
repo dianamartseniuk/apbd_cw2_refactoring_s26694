@@ -40,32 +40,14 @@ namespace LegacyRenewalApp
             decimal supportFee = supportFeeResult.Amount;
             notes = supportFeeResult.Notes;
 
-            // TODO: payment service
-            decimal paymentFee = 0m;
-            if (normalizedPaymentMethod == "CARD")
-            {
-                paymentFee = (subtotalAfterDiscount + supportFee) * 0.02m;
-                notes += "card payment fee; ";
-            }
-            else if (normalizedPaymentMethod == "BANK_TRANSFER")
-            {
-                paymentFee = (subtotalAfterDiscount + supportFee) * 0.01m;
-                notes += "bank transfer fee; ";
-            }
-            else if (normalizedPaymentMethod == "PAYPAL")
-            {
-                paymentFee = (subtotalAfterDiscount + supportFee) * 0.035m;
-                notes += "paypal fee; ";
-            }
-            else if (normalizedPaymentMethod == "INVOICE")
-            {
-                paymentFee = 0m;
-                notes += "invoice payment; ";
-            }
-            else
-            {
-                throw new ArgumentException("Unsupported payment method");
-            }
+            var paymentFeeResult = CalculatePaymentFee(
+                normalizedPaymentMethod,
+                subtotalAfterDiscount,
+                supportFee,
+                notes);
+
+            decimal paymentFee = paymentFeeResult.Amount;
+            notes = paymentFeeResult.Notes;
 
             decimal taxRate = 0.20m;
             if (customer.Country == "Poland")
@@ -319,6 +301,48 @@ namespace LegacyRenewalApp
             return new FeeCalculationResult
             {
                 Amount = supportFee,
+                Notes = notes
+            };
+        }
+
+        private static FeeCalculationResult CalculatePaymentFee(
+            string normalizedPaymentMethod,
+            decimal subtotalAfterDiscount,
+            decimal supportFee,
+            string notes)
+        {
+            decimal feeBase = subtotalAfterDiscount + supportFee;
+            decimal paymentFee;
+
+            switch (normalizedPaymentMethod)
+            {
+                case "CARD":
+                    paymentFee = feeBase * 0.02m;
+                    notes += "card payment fee; ";
+                    break;
+
+                case "BANK_TRANSFER":
+                    paymentFee = feeBase * 0.01m;
+                    notes += "bank transfer fee; ";
+                    break;
+
+                case "PAYPAL":
+                    paymentFee = feeBase * 0.035m;
+                    notes += "paypal fee; ";
+                    break;
+
+                case "INVOICE":
+                    paymentFee = 0m;
+                    notes += "invoice payment; ";
+                    break;
+
+                default:
+                    throw new ArgumentException("Unsupported payment method");
+            }
+
+            return new FeeCalculationResult
+            {
+                Amount = paymentFee,
                 Notes = notes
             };
         }
