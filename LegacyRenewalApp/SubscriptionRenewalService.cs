@@ -55,20 +55,20 @@ namespace LegacyRenewalApp
                 notes += "basic loyalty discount; ";
             }
 
-            if (seatCount >= 50)
+            var seatDiscounts = new List<(int minSeats, decimal rate, string note)>
             {
-                discountAmount += baseAmount * 0.12m;
-                notes += "large team discount; ";
-            }
-            else if (seatCount >= 20)
+                (50, 0.12m, "large team discount"),
+                (20, 0.08m, "medium team discount"),
+                (10, 0.04m, "small team discount")
+            };
+
+            foreach (var (minSeats, rate, note) in seatDiscounts)
             {
-                discountAmount += baseAmount * 0.08m;
-                notes += "medium team discount; ";
-            }
-            else if (seatCount >= 10)
-            {
-                discountAmount += baseAmount * 0.04m;
-                notes += "small team discount; ";
+                if (seatCount >= minSeats)
+                {
+                    ApplyDiscount(baseAmount, rate, note, ref discountAmount, ref notes);
+                    break;
+                }
             }
 
             if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
