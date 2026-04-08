@@ -10,9 +10,11 @@ namespace LegacyRenewalApp
         private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
         private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
         private readonly MinimumPricingPolicy _minimumPricingPolicy;
+        private readonly SupportFeeCalculator _supportFeeCalculator;
 
         public SubscriptionRenewalService(
             DiscountCalculator discountCalculator,
+            SupportFeeCalculator supportFeeCalculator,
             PaymentFeeCalculator paymentFeeCalculator,
             TaxRateProvider taxRateProvider,
             MinimumPricingPolicy minimumPricingPolicy,
@@ -20,6 +22,7 @@ namespace LegacyRenewalApp
             IBillingGateway billingGateway)
         {
             _discountCalculator = discountCalculator;
+            _supportFeeCalculator = supportFeeCalculator;
             _paymentFeeCalculator = paymentFeeCalculator;
             _taxRateProvider = taxRateProvider;
             _minimumPricingPolicy = minimumPricingPolicy;
@@ -30,6 +33,7 @@ namespace LegacyRenewalApp
         public SubscriptionRenewalService()
             : this(
                 new DiscountCalculator(),
+                new SupportFeeCalculator(),
                 new PaymentFeeCalculator(),
                 new TaxRateProvider(),
                 new MinimumPricingPolicy(),
@@ -67,7 +71,7 @@ namespace LegacyRenewalApp
 
             _minimumPricingPolicy.ApplyMinimumDiscountedSubtotal(pricing);
 
-            ApplySupportFee(pricing, includePremiumSupport, normalizedPlanCode);
+            _supportFeeCalculator.Apply(pricing, includePremiumSupport, normalizedPlanCode);
 
             _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
 
@@ -136,37 +140,10 @@ namespace LegacyRenewalApp
                 throw new InvalidOperationException("Inactive customers cannot renew subscriptions");
             }        
         }
-
-        private static void ApplySupportFee(
-            PricingBreakdown pricing,
-            bool includePremiumSupport,
-            string normalizedPlanCode)
-        {
-            pricing.SupportFee = 0m;
-
-            if (includePremiumSupport)
-            {
-                switch (normalizedPlanCode)
-                {
-                    case "START":
-                        pricing.SupportFee = 250m;
-                        break;
-                    case "PRO":
-                        pricing.SupportFee = 400m;
-                        break;
-                    case "ENTERPRISE":
-                        pricing.SupportFee = 700m;
-                        break;
-                }
-
-                pricing.NoteBuilder.Add("premium support included");
-            }
-        }
         private void SaveInvoice(RenewalInvoice invoice)
         {
             _billingGateway.SaveInvoice(invoice);
         }
-
         private void SendInvoiceEmail(Customer customer, RenewalInvoice invoice, string normalizedPlanCode)
         {
             if (!string.IsNullOrWhiteSpace(customer.Email))
