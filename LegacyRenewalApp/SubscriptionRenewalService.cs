@@ -67,9 +67,11 @@ namespace LegacyRenewalApp
 
             ValidateCustomerCanRenew(customer);
 
-            var pricing = new PricingBreakdown();
-            pricing.BaseAmount = plan.CalculateBaseAmount(seatCount);
-            
+            var pricing = new PricingBreakdown
+            {
+                BaseAmount = plan.CalculateBaseAmount(seatCount)
+            };
+
             _discountCalculator.Apply(
                 pricing,
                 customer,
