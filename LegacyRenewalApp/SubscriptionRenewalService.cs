@@ -50,9 +50,12 @@ namespace LegacyRenewalApp
             var pricing = new PricingBreakdown();
             pricing.BaseAmount = plan.CalculateBaseAmount(seatCount);
             
-            var discountResult = _discountCalculator.Calculate(customer, plan, pricing.BaseAmount, seatCount, useLoyaltyPoints);            
-            pricing.DiscountAmount = discountResult.DiscountAmount;
-            pricing.Notes = discountResult.Notes;
+            _discountCalculator.Apply(
+                pricing,
+                customer,
+                plan,
+                seatCount,
+                useLoyaltyPoints);
 
             ApplyMinimumDiscountedSubtotal(pricing);
 
@@ -215,16 +218,5 @@ namespace LegacyRenewalApp
                 pricing.NoteBuilder.Add("minimum invoice amount applied");
             }
         }
-    }
-    public class DiscountCalculationResult
-    {
-        public decimal DiscountAmount { get; set; }
-        public string Notes { get; set; } = string.Empty;
-    }
-
-    public class FeeCalculationResult
-    {
-        public decimal Amount { get; set; }
-        public string Notes { get; set; } = string.Empty;
     }
 }

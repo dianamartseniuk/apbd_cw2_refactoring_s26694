@@ -5,34 +5,24 @@ namespace LegacyRenewalApp
 {
     public class DiscountCalculator
     {
-        public DiscountCalculationResult Calculate(
+        public void Apply(
+            PricingBreakdown pricing,
             Customer customer,
             SubscriptionPlan plan,
-            decimal baseAmount,
             int seatCount,
             bool useLoyaltyPoints)
         {
-            decimal discountAmount = 0m;
-            string notes = string.Empty;
+            pricing.DiscountAmount = 0m;
 
-            ApplySegmentDiscount(customer, plan, baseAmount, ref discountAmount, ref notes);
-            ApplyLoyaltyDiscount(customer, baseAmount, ref discountAmount, ref notes);
-            ApplySeatDiscount(seatCount, baseAmount, ref discountAmount, ref notes);
-            ApplyPointsDiscount(customer, useLoyaltyPoints, ref discountAmount, ref notes);
-
-            return new DiscountCalculationResult
-            {
-                DiscountAmount = discountAmount,
-                Notes = notes
-            };
+            ApplySegmentDiscount(pricing, customer, plan);
+            ApplyLoyaltyDiscount(pricing, customer);
+            ApplySeatDiscount(pricing, seatCount);
+            ApplyPointsDiscount(pricing, customer, useLoyaltyPoints);
         }
-
         private static void ApplySegmentDiscount(
+            PricingBreakdown pricing,
             Customer customer,
-            SubscriptionPlan plan,
-            decimal baseAmount,
-            ref decimal discountAmount,
-            ref string notes)
+            SubscriptionPlan plan)
         {
             var segmentDiscounts = new Dictionary<string, (decimal rate, string note)>
             {
@@ -43,35 +33,31 @@ namespace LegacyRenewalApp
 
             if (segmentDiscounts.TryGetValue(customer.Segment, out var discount))
             {
-                ApplyDiscount(baseAmount, discount.rate, discount.note, ref discountAmount, ref notes);
+                ApplyPercentageDiscount(pricing, discount.rate, discount.note);
             }
             else if (customer.Segment == "Education" && plan.IsEducationEligible)
             {
-                ApplyDiscount(baseAmount, 0.20m, "education discount", ref discountAmount, ref notes);
+                ApplyPercentageDiscount(pricing, 0.20m, "education discount");
             }
         }
 
         private static void ApplyLoyaltyDiscount(
-            Customer customer,
-            decimal baseAmount,
-            ref decimal discountAmount,
-            ref string notes)
+            PricingBreakdown pricing,
+            Customer customer)
         {
             if (customer.YearsWithCompany >= 5)
             {
-                ApplyDiscount(baseAmount, 0.07m, "long-term loyalty discount", ref discountAmount, ref notes);
+                ApplyPercentageDiscount(pricing, 0.07m, "long-term loyalty discount");
             }
             else if (customer.YearsWithCompany >= 2)
             {
-                ApplyDiscount(baseAmount, 0.03m, "basic loyalty discount", ref discountAmount, ref notes);
+                ApplyPercentageDiscount(pricing, 0.03m, "basic loyalty discount");
             }
         }
 
         private static void ApplySeatDiscount(
-            int seatCount,
-            decimal baseAmount,
-            ref decimal discountAmount,
-            ref string notes)
+            PricingBreakdown pricing,
+            int seatCount)
         {
             var seatDiscounts = new List<(int minSeats, decimal rate, string note)>
             {
@@ -84,44 +70,40 @@ namespace LegacyRenewalApp
             {
                 if (seatCount >= minSeats)
                 {
-                    ApplyDiscount(baseAmount, rate, note, ref discountAmount, ref notes);
+                    ApplyPercentageDiscount(pricing, rate, note);
                     break;
                 }
             }
         }
 
         private static void ApplyPointsDiscount(
+            PricingBreakdown pricing,
             Customer customer,
-            bool useLoyaltyPoints,
-            ref decimal discountAmount,
-            ref string notes)
+            bool useLoyaltyPoints)
         {
             if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
             {
                 int pointsToUse = Math.Min(customer.LoyaltyPoints, 200);
-                ApplyFixedDiscount(pointsToUse, $"loyalty points used: {pointsToUse}", ref discountAmount, ref notes);
+                ApplyFixedDiscount(pricing, pointsToUse, $"loyalty points used: {pointsToUse}");
             }
         }
 
-        private static void ApplyDiscount(
-            decimal baseAmount,
+        private static void ApplyPercentageDiscount(
+            PricingBreakdown pricing,
             decimal rate,
-            string note,
-            ref decimal discountAmount,
-            ref string notes)
+            string note)
         {
-            discountAmount += baseAmount * rate;
-            notes += note + "; ";
+            pricing.DiscountAmount += pricing.BaseAmount * rate;
+            pricing.NoteBuilder.Add(note);
         }
 
         private static void ApplyFixedDiscount(
+            PricingBreakdown pricing,
             decimal amount,
-            string note,
-            ref decimal discountAmount,
-            ref string notes)
+            string note)
         {
-            discountAmount += amount;
-            notes += note + "; ";
+            pricing.DiscountAmount += amount;
+            pricing.NoteBuilder.Add(note);
         }
     }
 }
