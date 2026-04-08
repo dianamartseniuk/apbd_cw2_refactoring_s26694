@@ -96,13 +96,7 @@ namespace LegacyRenewalApp
                 normalizedPaymentMethod,
                 seatCount,
                 customerId,
-                pricing.BaseAmount,
-                pricing.DiscountAmount,
-                pricing.SupportFee,
-                pricing.PaymentFee,
-                pricing.TaxAmount,
-                pricing.FinalAmount,
-                pricing.Notes);
+                pricing);
 
             SaveInvoice(invoice);
             SendInvoiceEmail(customer, invoice, normalizedPlanCode);
@@ -193,13 +187,7 @@ namespace LegacyRenewalApp
             string normalizedPaymentMethod,
             int seatCount,
             int customerId,
-            decimal baseAmount,
-            decimal discountAmount,
-            decimal supportFee,
-            decimal paymentFee,
-            decimal taxAmount,
-            decimal finalAmount,
-            string notes)
+            PricingBreakdown pricing)
         {
             return new RenewalInvoice
             {
@@ -208,13 +196,13 @@ namespace LegacyRenewalApp
                 PlanCode = normalizedPlanCode,
                 PaymentMethod = normalizedPaymentMethod,
                 SeatCount = seatCount,
-                BaseAmount = Math.Round(baseAmount, 2, MidpointRounding.AwayFromZero),
-                DiscountAmount = Math.Round(discountAmount, 2, MidpointRounding.AwayFromZero),
-                SupportFee = Math.Round(supportFee, 2, MidpointRounding.AwayFromZero),
-                PaymentFee = Math.Round(paymentFee, 2, MidpointRounding.AwayFromZero),
-                TaxAmount = Math.Round(taxAmount, 2, MidpointRounding.AwayFromZero),
-                FinalAmount = Math.Round(finalAmount, 2, MidpointRounding.AwayFromZero),
-                Notes = notes.Trim(),
+                BaseAmount = Math.Round(pricing.BaseAmount, 2, MidpointRounding.AwayFromZero),
+                DiscountAmount = Math.Round(pricing.DiscountAmount, 2, MidpointRounding.AwayFromZero),
+                SupportFee = Math.Round(pricing.SupportFee, 2, MidpointRounding.AwayFromZero),
+                PaymentFee = Math.Round(pricing.PaymentFee, 2, MidpointRounding.AwayFromZero),
+                TaxAmount = Math.Round(pricing.TaxAmount, 2, MidpointRounding.AwayFromZero),
+                FinalAmount = Math.Round(pricing.FinalAmount, 2, MidpointRounding.AwayFromZero),
+                Notes = pricing.Notes.Trim(),
                 GeneratedAt = DateTime.UtcNow
             };
         }
