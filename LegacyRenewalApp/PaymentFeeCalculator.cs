@@ -4,46 +4,35 @@ namespace LegacyRenewalApp
 {
     public class PaymentFeeCalculator
     {
-        public FeeCalculationResult Calculate(
-            string normalizedPaymentMethod,
-            decimal subtotalAfterDiscount,
-            decimal supportFee,
-            string notes)
+        public void Apply(PricingBreakdown pricing, string normalizedPaymentMethod)
         {
-            decimal feeBase = subtotalAfterDiscount + supportFee;
-            decimal paymentFee;
+            decimal feeBase = pricing.SubtotalAfterDiscount + pricing.SupportFee;
 
             switch (normalizedPaymentMethod)
             {
                 case "CARD":
-                    paymentFee = feeBase * 0.02m;
-                    notes += "card payment fee; ";
+                    pricing.PaymentFee = feeBase * 0.02m;
+                    pricing.NoteBuilder.Add("card payment fee");
                     break;
 
                 case "BANK_TRANSFER":
-                    paymentFee = feeBase * 0.01m;
-                    notes += "bank transfer fee; ";
+                    pricing.PaymentFee = feeBase * 0.01m;
+                    pricing.NoteBuilder.Add("bank transfer fee");
                     break;
 
                 case "PAYPAL":
-                    paymentFee = feeBase * 0.035m;
-                    notes += "paypal fee; ";
+                    pricing.PaymentFee = feeBase * 0.035m;
+                    pricing.NoteBuilder.Add("paypal fee");
                     break;
 
                 case "INVOICE":
-                    paymentFee = 0m;
-                    notes += "invoice payment; ";
+                    pricing.PaymentFee = 0m;
+                    pricing.NoteBuilder.Add("invoice payment");
                     break;
 
                 default:
                     throw new ArgumentException("Unsupported payment method");
             }
-
-            return new FeeCalculationResult
-            {
-                Amount = paymentFee,
-                Notes = notes
-            };
         }
     }
 }

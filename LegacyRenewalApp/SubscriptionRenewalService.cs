@@ -58,14 +58,7 @@ namespace LegacyRenewalApp
 
             ApplySupportFee(pricing, includePremiumSupport, normalizedPlanCode);
 
-            var paymentFeeResult = _paymentFeeCalculator.Calculate(
-                normalizedPaymentMethod,
-                pricing.SubtotalAfterDiscount,
-                pricing.SupportFee,
-                pricing.Notes);
-
-            pricing.PaymentFee = paymentFeeResult.Amount;
-            pricing.Notes = paymentFeeResult.Notes;
+            _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
 
             decimal taxRate = _taxRateProvider.GetTaxRate(customer.Country);
             decimal taxBase = pricing.SubtotalAfterDiscount + pricing.SupportFee + pricing.PaymentFee;
