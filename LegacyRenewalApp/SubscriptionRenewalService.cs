@@ -222,7 +222,7 @@ namespace LegacyRenewalApp
             if (pricing.SubtotalAfterDiscount < 300m)
             {
                 pricing.SubtotalAfterDiscount = 300m;
-                pricing.Notes += "minimum discounted subtotal applied; ";
+                pricing.NoteBuilder.Add("minimum discounted subtotal applied");
             }
         }
 
@@ -231,7 +231,7 @@ namespace LegacyRenewalApp
             if (pricing.FinalAmount < 500m)
             {
                 pricing.FinalAmount = 500m;
-                pricing.Notes += "minimum invoice amount applied; ";
+                pricing.NoteBuilder.Add("minimum invoice amount applied");
             }
         }
     }

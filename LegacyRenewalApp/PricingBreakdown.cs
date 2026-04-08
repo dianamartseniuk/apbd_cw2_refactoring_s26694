@@ -9,6 +9,15 @@ namespace LegacyRenewalApp
         public decimal PaymentFee { get; set; }
         public decimal TaxAmount { get; set; }
         public decimal FinalAmount { get; set; }
-        public string Notes { get; set; } = string.Empty;
+        public NoteBuilder NoteBuilder { get; } = new NoteBuilder();
+
+        public string Notes
+        {
+            get => NoteBuilder.Build();
+            set
+            {
+                NoteBuilder.AddRangeFromText(value);
+            }
+        }
     }
 }
