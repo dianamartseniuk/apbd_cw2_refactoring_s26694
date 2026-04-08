@@ -56,13 +56,7 @@ namespace LegacyRenewalApp
 
             ApplyMinimumDiscountedSubtotal(pricing);
 
-            var supportFeeResult = CalculateSupportFee(
-                includePremiumSupport,
-                normalizedPlanCode,
-                pricing.Notes);
-
-            pricing.SupportFee = supportFeeResult.Amount;
-            pricing.Notes = supportFeeResult.Notes;
+            ApplySupportFee(pricing, includePremiumSupport, normalizedPlanCode);
 
             var paymentFeeResult = _paymentFeeCalculator.Calculate(
                 normalizedPaymentMethod,
@@ -139,36 +133,30 @@ namespace LegacyRenewalApp
             }        
         }
 
-        private static FeeCalculationResult CalculateSupportFee(
+        private static void ApplySupportFee(
+            PricingBreakdown pricing,
             bool includePremiumSupport,
-            string normalizedPlanCode,
-            string notes)
+            string normalizedPlanCode)
         {
-            decimal supportFee = 0m;
+            pricing.SupportFee = 0m;
 
             if (includePremiumSupport)
             {
                 switch (normalizedPlanCode)
                 {
                     case "START":
-                        supportFee = 250m;
+                        pricing.SupportFee = 250m;
                         break;
                     case "PRO":
-                        supportFee = 400m;
+                        pricing.SupportFee = 400m;
                         break;
                     case "ENTERPRISE":
-                        supportFee = 700m;
+                        pricing.SupportFee = 700m;
                         break;
                 }
 
-                notes += "premium support included; ";
+                pricing.NoteBuilder.Add("premium support included");
             }
-
-            return new FeeCalculationResult
-            {
-                Amount = supportFee,
-                Notes = notes
-            };
         }
 
         private static RenewalInvoice BuildInvoice(
