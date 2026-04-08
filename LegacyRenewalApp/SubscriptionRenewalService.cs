@@ -78,11 +78,7 @@ namespace LegacyRenewalApp
             pricing.TaxAmount = taxBase * taxRate;
             pricing.FinalAmount = taxBase + pricing.TaxAmount;
 
-            if (pricing.FinalAmount < 500m)
-            {
-                pricing.FinalAmount = 500m;
-                pricing.Notes += "minimum invoice amount applied; ";
-            }
+            ApplyMinimumFinalAmount(pricing);
 
             var invoice = BuildInvoice(
                 customer,
@@ -227,6 +223,15 @@ namespace LegacyRenewalApp
             {
                 pricing.SubtotalAfterDiscount = 300m;
                 pricing.Notes += "minimum discounted subtotal applied; ";
+            }
+        }
+
+        private static void ApplyMinimumFinalAmount(PricingBreakdown pricing)
+        {
+            if (pricing.FinalAmount < 500m)
+            {
+                pricing.FinalAmount = 500m;
+                pricing.Notes += "minimum invoice amount applied; ";
             }
         }
     }
