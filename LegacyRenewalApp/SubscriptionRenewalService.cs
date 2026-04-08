@@ -47,39 +47,47 @@ namespace LegacyRenewalApp
 
             ValidateCustomerCanRenew(customer);
 
-            decimal baseAmount = plan.CalculateBaseAmount(seatCount);
+            var pricing = new PricingBreakdown();
+            pricing.BaseAmount = plan.CalculateBaseAmount(seatCount);
             
-            var discountResult = _discountCalculator.Calculate(customer, plan, baseAmount, seatCount, useLoyaltyPoints);            
-            decimal discountAmount = discountResult.DiscountAmount;
-            string notes = discountResult.Notes;
+            var discountResult = _discountCalculator.Calculate(customer, plan, pricing.BaseAmount, seatCount, useLoyaltyPoints);            
+            pricing.DiscountAmount = discountResult.DiscountAmount;
+            pricing.Notes = discountResult.Notes;
 
-            var subtotalResult = ApplyMinimumDiscountedSubtotal(baseAmount, discountAmount, notes);
-            decimal subtotalAfterDiscount = subtotalResult.SubtotalAfterDiscount;
-            notes = subtotalResult.Notes;
+            var subtotalResult = ApplyMinimumDiscountedSubtotal(
+                pricing.BaseAmount,
+                pricing.DiscountAmount,
+                pricing.Notes);
 
-            var supportFeeResult = CalculateSupportFee(includePremiumSupport, normalizedPlanCode, notes);
-            decimal supportFee = supportFeeResult.Amount;
-            notes = supportFeeResult.Notes;
+            pricing.SubtotalAfterDiscount = subtotalResult.SubtotalAfterDiscount;
+            pricing.Notes = subtotalResult.Notes;
+
+            var supportFeeResult = CalculateSupportFee(
+                includePremiumSupport,
+                normalizedPlanCode,
+                pricing.Notes);
+
+            pricing.SupportFee = supportFeeResult.Amount;
+            pricing.Notes = supportFeeResult.Notes;
 
             var paymentFeeResult = _paymentFeeCalculator.Calculate(
                 normalizedPaymentMethod,
-                subtotalAfterDiscount,
-                supportFee,
-                notes);
+                pricing.SubtotalAfterDiscount,
+                pricing.SupportFee,
+                pricing.Notes);
 
-            decimal paymentFee = paymentFeeResult.Amount;
-            notes = paymentFeeResult.Notes;
+            pricing.PaymentFee = paymentFeeResult.Amount;
+            pricing.Notes = paymentFeeResult.Notes;
 
             decimal taxRate = _taxRateProvider.GetTaxRate(customer.Country);
+            decimal taxBase = pricing.SubtotalAfterDiscount + pricing.SupportFee + pricing.PaymentFee;
+            pricing.TaxAmount = taxBase * taxRate;
+            pricing.FinalAmount = taxBase + pricing.TaxAmount;
 
-            decimal taxBase = subtotalAfterDiscount + supportFee + paymentFee;
-            decimal taxAmount = taxBase * taxRate;
-            decimal finalAmount = taxBase + taxAmount;
-
-            if (finalAmount < 500m)
+            if (pricing.FinalAmount < 500m)
             {
-                finalAmount = 500m;
-                notes += "minimum invoice amount applied; ";
+                pricing.FinalAmount = 500m;
+                pricing.Notes += "minimum invoice amount applied; ";
             }
 
             var invoice = BuildInvoice(
@@ -88,26 +96,26 @@ namespace LegacyRenewalApp
                 normalizedPaymentMethod,
                 seatCount,
                 customerId,
-                baseAmount,
-                discountAmount,
-                supportFee,
-                paymentFee,
-                taxAmount,
-                finalAmount,
-                notes);
+                pricing.BaseAmount,
+                pricing.DiscountAmount,
+                pricing.SupportFee,
+                pricing.PaymentFee,
+                pricing.TaxAmount,
+                pricing.FinalAmount,
+                pricing.Notes);
 
             SaveInvoice(invoice);
             SendInvoiceEmail(customer, invoice, normalizedPlanCode);
 
             return invoice;
         }
-        private SubscriptionPlan GetPlan(string normalizedPlanCode)
+        private static SubscriptionPlan GetPlan(string normalizedPlanCode)
         {
             var planRepository = new SubscriptionPlanRepository();
             return planRepository.GetByCode(normalizedPlanCode);
         }
 
-        private Customer GetCustomer(int customerId)
+        private static Customer GetCustomer(int customerId)
         {
             var customerRepository = new CustomerRepository();
             return customerRepository.GetById(customerId);        
