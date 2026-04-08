@@ -8,16 +8,19 @@ namespace LegacyRenewalApp
         private readonly PaymentFeeCalculator _paymentFeeCalculator;
         private readonly TaxRateProvider _taxRateProvider;
         private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
+        private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
 
         public SubscriptionRenewalService(
             DiscountCalculator discountCalculator,
             PaymentFeeCalculator paymentFeeCalculator,
             TaxRateProvider taxRateProvider,
+            RenewalInvoiceFactory renewalInvoiceFactory,
             IBillingGateway billingGateway)
         {
             _discountCalculator = discountCalculator;
             _paymentFeeCalculator = paymentFeeCalculator;
             _taxRateProvider = taxRateProvider;
+            _renewalInvoiceFactory = renewalInvoiceFactory;
             _billingGateway = billingGateway;
         }
 
@@ -26,6 +29,7 @@ namespace LegacyRenewalApp
                 new DiscountCalculator(),
                 new PaymentFeeCalculator(),
                 new TaxRateProvider(),
+                new RenewalInvoiceFactory(),
                 new LegacyBillingGatewayAdapter())
         {
         }
@@ -70,7 +74,7 @@ namespace LegacyRenewalApp
 
             ApplyMinimumFinalAmount(pricing);
 
-            var invoice = BuildInvoice(
+            var invoice = _renewalInvoiceFactory.Create(
                 customer,
                 normalizedPlanCode,
                 normalizedPaymentMethod,
@@ -154,33 +158,6 @@ namespace LegacyRenewalApp
                 pricing.NoteBuilder.Add("premium support included");
             }
         }
-
-        private static RenewalInvoice BuildInvoice(
-            Customer customer,
-            string normalizedPlanCode,
-            string normalizedPaymentMethod,
-            int seatCount,
-            int customerId,
-            PricingBreakdown pricing)
-        {
-            return new RenewalInvoice
-            {
-                InvoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{customerId}-{normalizedPlanCode}",
-                CustomerName = customer.FullName,
-                PlanCode = normalizedPlanCode,
-                PaymentMethod = normalizedPaymentMethod,
-                SeatCount = seatCount,
-                BaseAmount = Math.Round(pricing.BaseAmount, 2, MidpointRounding.AwayFromZero),
-                DiscountAmount = Math.Round(pricing.DiscountAmount, 2, MidpointRounding.AwayFromZero),
-                SupportFee = Math.Round(pricing.SupportFee, 2, MidpointRounding.AwayFromZero),
-                PaymentFee = Math.Round(pricing.PaymentFee, 2, MidpointRounding.AwayFromZero),
-                TaxAmount = Math.Round(pricing.TaxAmount, 2, MidpointRounding.AwayFromZero),
-                FinalAmount = Math.Round(pricing.FinalAmount, 2, MidpointRounding.AwayFromZero),
-                Notes = pricing.Notes.Trim(),
-                GeneratedAt = DateTime.UtcNow
-            };
-        }
-
         private void SaveInvoice(RenewalInvoice invoice)
         {
             _billingGateway.SaveInvoice(invoice);
