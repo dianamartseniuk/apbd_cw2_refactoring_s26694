@@ -9,17 +9,20 @@ namespace LegacyRenewalApp
         private readonly TaxRateProvider _taxRateProvider;
         private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
         private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
+        private readonly MinimumPricingPolicy _minimumPricingPolicy;
 
         public SubscriptionRenewalService(
             DiscountCalculator discountCalculator,
             PaymentFeeCalculator paymentFeeCalculator,
             TaxRateProvider taxRateProvider,
+            MinimumPricingPolicy minimumPricingPolicy,
             RenewalInvoiceFactory renewalInvoiceFactory,
             IBillingGateway billingGateway)
         {
             _discountCalculator = discountCalculator;
             _paymentFeeCalculator = paymentFeeCalculator;
             _taxRateProvider = taxRateProvider;
+            _minimumPricingPolicy = minimumPricingPolicy;
             _renewalInvoiceFactory = renewalInvoiceFactory;
             _billingGateway = billingGateway;
         }
@@ -29,6 +32,7 @@ namespace LegacyRenewalApp
                 new DiscountCalculator(),
                 new PaymentFeeCalculator(),
                 new TaxRateProvider(),
+                new MinimumPricingPolicy(),
                 new RenewalInvoiceFactory(),
                 new LegacyBillingGatewayAdapter())
         {
@@ -61,7 +65,7 @@ namespace LegacyRenewalApp
                 seatCount,
                 useLoyaltyPoints);
 
-            ApplyMinimumDiscountedSubtotal(pricing);
+            _minimumPricingPolicy.ApplyMinimumDiscountedSubtotal(pricing);
 
             ApplySupportFee(pricing, includePremiumSupport, normalizedPlanCode);
 
@@ -72,7 +76,7 @@ namespace LegacyRenewalApp
             pricing.TaxAmount = taxBase * taxRate;
             pricing.FinalAmount = taxBase + pricing.TaxAmount;
 
-            ApplyMinimumFinalAmount(pricing);
+            _minimumPricingPolicy.ApplyMinimumFinalAmount(pricing);
 
             var invoice = _renewalInvoiceFactory.Create(
                 customer,
@@ -173,26 +177,6 @@ namespace LegacyRenewalApp
                     $"has been prepared. Final amount: {invoice.FinalAmount:F2}.";
 
                 _billingGateway.SendEmail(customer.Email, subject, body);
-            }
-        }
-
-        private static void ApplyMinimumDiscountedSubtotal(PricingBreakdown pricing)
-        {
-            pricing.SubtotalAfterDiscount = pricing.BaseAmount - pricing.DiscountAmount;
-
-            if (pricing.SubtotalAfterDiscount < 300m)
-            {
-                pricing.SubtotalAfterDiscount = 300m;
-                pricing.NoteBuilder.Add("minimum discounted subtotal applied");
-            }
-        }
-
-        private static void ApplyMinimumFinalAmount(PricingBreakdown pricing)
-        {
-            if (pricing.FinalAmount < 500m)
-            {
-                pricing.FinalAmount = 500m;
-                pricing.NoteBuilder.Add("minimum invoice amount applied");
             }
         }
     }
