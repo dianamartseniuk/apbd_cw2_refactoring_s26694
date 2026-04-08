@@ -54,13 +54,7 @@ namespace LegacyRenewalApp
             pricing.DiscountAmount = discountResult.DiscountAmount;
             pricing.Notes = discountResult.Notes;
 
-            var subtotalResult = ApplyMinimumDiscountedSubtotal(
-                pricing.BaseAmount,
-                pricing.DiscountAmount,
-                pricing.Notes);
-
-            pricing.SubtotalAfterDiscount = subtotalResult.SubtotalAfterDiscount;
-            pricing.Notes = subtotalResult.Notes;
+            ApplyMinimumDiscountedSubtotal(pricing);
 
             var supportFeeResult = CalculateSupportFee(
                 includePremiumSupport,
@@ -225,24 +219,15 @@ namespace LegacyRenewalApp
             }
         }
 
-        private static MinimumSubtotalResult ApplyMinimumDiscountedSubtotal(
-            decimal baseAmount,
-            decimal discountAmount,
-            string notes)
+        private static void ApplyMinimumDiscountedSubtotal(PricingBreakdown pricing)
         {
-            decimal subtotalAfterDiscount = baseAmount - discountAmount;
+            pricing.SubtotalAfterDiscount = pricing.BaseAmount - pricing.DiscountAmount;
 
-            if (subtotalAfterDiscount < 300m)
+            if (pricing.SubtotalAfterDiscount < 300m)
             {
-                subtotalAfterDiscount = 300m;
-                notes += "minimum discounted subtotal applied; ";
+                pricing.SubtotalAfterDiscount = 300m;
+                pricing.Notes += "minimum discounted subtotal applied; ";
             }
-
-            return new MinimumSubtotalResult
-            {
-                SubtotalAfterDiscount = subtotalAfterDiscount,
-                Notes = notes
-            };
         }
     }
     public class DiscountCalculationResult
@@ -254,12 +239,6 @@ namespace LegacyRenewalApp
     public class FeeCalculationResult
     {
         public decimal Amount { get; set; }
-        public string Notes { get; set; } = string.Empty;
-    }
-
-    public class MinimumSubtotalResult
-    {
-        public decimal SubtotalAfterDiscount { get; set; }
         public string Notes { get; set; } = string.Empty;
     }
 }
