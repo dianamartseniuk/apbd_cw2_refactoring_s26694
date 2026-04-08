@@ -6,7 +6,7 @@ namespace LegacyRenewalApp
     {
         private readonly DiscountCalculator _discountCalculator;
         private readonly PaymentFeeCalculator _paymentFeeCalculator;
-        private readonly TaxRateProvider _taxRateProvider;
+        private readonly TaxCalculator _taxCalculator;
         private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
         private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
         private readonly MinimumPricingPolicy _minimumPricingPolicy;
@@ -16,7 +16,7 @@ namespace LegacyRenewalApp
             DiscountCalculator discountCalculator,
             SupportFeeCalculator supportFeeCalculator,
             PaymentFeeCalculator paymentFeeCalculator,
-            TaxRateProvider taxRateProvider,
+            TaxCalculator taxCalculator,
             MinimumPricingPolicy minimumPricingPolicy,
             RenewalInvoiceFactory renewalInvoiceFactory,
             IBillingGateway billingGateway)
@@ -24,7 +24,7 @@ namespace LegacyRenewalApp
             _discountCalculator = discountCalculator;
             _supportFeeCalculator = supportFeeCalculator;
             _paymentFeeCalculator = paymentFeeCalculator;
-            _taxRateProvider = taxRateProvider;
+            _taxCalculator = taxCalculator;
             _minimumPricingPolicy = minimumPricingPolicy;
             _renewalInvoiceFactory = renewalInvoiceFactory;
             _billingGateway = billingGateway;
@@ -35,7 +35,7 @@ namespace LegacyRenewalApp
                 new DiscountCalculator(),
                 new SupportFeeCalculator(),
                 new PaymentFeeCalculator(),
-                new TaxRateProvider(),
+                new TaxCalculator(new TaxRateProvider()),
                 new MinimumPricingPolicy(),
                 new RenewalInvoiceFactory(),
                 new LegacyBillingGatewayAdapter())
@@ -75,10 +75,7 @@ namespace LegacyRenewalApp
 
             _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
 
-            decimal taxRate = _taxRateProvider.GetTaxRate(customer.Country);
-            decimal taxBase = pricing.SubtotalAfterDiscount + pricing.SupportFee + pricing.PaymentFee;
-            pricing.TaxAmount = taxBase * taxRate;
-            pricing.FinalAmount = taxBase + pricing.TaxAmount;
+            _taxCalculator.Apply(pricing, customer.Country);
 
             _minimumPricingPolicy.ApplyMinimumFinalAmount(pricing);
 
