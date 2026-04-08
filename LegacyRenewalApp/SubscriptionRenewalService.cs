@@ -7,10 +7,12 @@ namespace LegacyRenewalApp
         private readonly DiscountCalculator _discountCalculator;
         private readonly PaymentFeeCalculator _paymentFeeCalculator;
         private readonly TaxCalculator _taxCalculator;
-        private readonly IBillingGateway _billingGateway = new LegacyBillingGatewayAdapter();
+        private readonly IBillingGateway _billingGateway;
         private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
         private readonly MinimumPricingPolicy _minimumPricingPolicy;
         private readonly SupportFeeCalculator _supportFeeCalculator;
+        private readonly CustomerRepository _customerRepository;
+        private readonly SubscriptionPlanRepository _planRepository;
 
         public SubscriptionRenewalService(
             DiscountCalculator discountCalculator,
@@ -19,7 +21,9 @@ namespace LegacyRenewalApp
             TaxCalculator taxCalculator,
             MinimumPricingPolicy minimumPricingPolicy,
             RenewalInvoiceFactory renewalInvoiceFactory,
-            IBillingGateway billingGateway)
+            IBillingGateway billingGateway,
+            CustomerRepository customerRepository,
+            SubscriptionPlanRepository subscriptionPlanRepository)
         {
             _discountCalculator = discountCalculator;
             _supportFeeCalculator = supportFeeCalculator;
@@ -28,6 +32,8 @@ namespace LegacyRenewalApp
             _minimumPricingPolicy = minimumPricingPolicy;
             _renewalInvoiceFactory = renewalInvoiceFactory;
             _billingGateway = billingGateway;
+            _customerRepository = customerRepository;
+            _planRepository = subscriptionPlanRepository;
         }
 
         public SubscriptionRenewalService()
@@ -38,7 +44,9 @@ namespace LegacyRenewalApp
                 new TaxCalculator(new TaxRateProvider()),
                 new MinimumPricingPolicy(),
                 new RenewalInvoiceFactory(),
-                new LegacyBillingGatewayAdapter())
+                new LegacyBillingGatewayAdapter(),
+                new CustomerRepository(),
+                new SubscriptionPlanRepository())
         {
         }
         public RenewalInvoice CreateRenewalInvoice(
@@ -54,8 +62,8 @@ namespace LegacyRenewalApp
             string normalizedPlanCode = Normalize(planCode);
             string normalizedPaymentMethod = Normalize(paymentMethod);
 
-            var customer = GetCustomer(customerId);
-            var plan = GetPlan(normalizedPlanCode);
+            var customer = _customerRepository.GetById(customerId);
+            var plan = _planRepository.GetByCode(normalizedPlanCode);
 
             ValidateCustomerCanRenew(customer);
 
@@ -70,13 +78,9 @@ namespace LegacyRenewalApp
                 useLoyaltyPoints);
 
             _minimumPricingPolicy.ApplyMinimumDiscountedSubtotal(pricing);
-
             _supportFeeCalculator.Apply(pricing, includePremiumSupport, normalizedPlanCode);
-
             _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
-
             _taxCalculator.Apply(pricing, customer.Country);
-
             _minimumPricingPolicy.ApplyMinimumFinalAmount(pricing);
 
             var invoice = _renewalInvoiceFactory.Create(
@@ -91,17 +95,6 @@ namespace LegacyRenewalApp
             SendInvoiceEmail(customer, invoice, normalizedPlanCode);
 
             return invoice;
-        }
-        private static SubscriptionPlan GetPlan(string normalizedPlanCode)
-        {
-            var planRepository = new SubscriptionPlanRepository();
-            return planRepository.GetByCode(normalizedPlanCode);
-        }
-
-        private static Customer GetCustomer(int customerId)
-        {
-            var customerRepository = new CustomerRepository();
-            return customerRepository.GetById(customerId);        
         }
         private static void ValidateInputs(int customerId, string planCode, int seatCount, string paymentMethod)
         {
@@ -130,7 +123,7 @@ namespace LegacyRenewalApp
         {
             return input.Trim().ToUpperInvariant();
         }
-        private void ValidateCustomerCanRenew(Customer customer)
+        private static void ValidateCustomerCanRenew(Customer customer)
         {
             if (!customer.IsActive)
             {
