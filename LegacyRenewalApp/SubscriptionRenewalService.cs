@@ -44,7 +44,7 @@ namespace LegacyRenewalApp
                 new DiscountCalculator(),
                 new SupportFeeCalculator(),
                 new PaymentFeeCalculator(),
-                new TaxCalculator(new TaxRateProvider()),
+                new TaxCalculator(),
                 new MinimumPricingPolicy(),
                 new RenewalInvoiceFactory(),
                 new LegacyBillingGatewayAdapter(),
