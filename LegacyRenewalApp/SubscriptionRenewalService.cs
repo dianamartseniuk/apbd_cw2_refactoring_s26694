@@ -8,7 +8,6 @@ namespace LegacyRenewalApp
         private readonly PaymentFeeCalculator _paymentFeeCalculator;
         private readonly TaxCalculator _taxCalculator;
         private readonly IBillingGateway _billingGateway;
-        private readonly RenewalInvoiceFactory _renewalInvoiceFactory;
         private readonly MinimumPricingPolicy _minimumPricingPolicy;
         private readonly SupportFeeCalculator _supportFeeCalculator;
         private readonly CustomerRepository _customerRepository;
@@ -21,7 +20,6 @@ namespace LegacyRenewalApp
             PaymentFeeCalculator paymentFeeCalculator,
             TaxCalculator taxCalculator,
             MinimumPricingPolicy minimumPricingPolicy,
-            RenewalInvoiceFactory renewalInvoiceFactory,
             IBillingGateway billingGateway,
             CustomerRepository customerRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
@@ -32,7 +30,6 @@ namespace LegacyRenewalApp
             _paymentFeeCalculator = paymentFeeCalculator;
             _taxCalculator = taxCalculator;
             _minimumPricingPolicy = minimumPricingPolicy;
-            _renewalInvoiceFactory = renewalInvoiceFactory;
             _billingGateway = billingGateway;
             _customerRepository = customerRepository;
             _planRepository = subscriptionPlanRepository;
@@ -46,7 +43,6 @@ namespace LegacyRenewalApp
                 new PaymentFeeCalculator(),
                 new TaxCalculator(),
                 new MinimumPricingPolicy(),
-                new RenewalInvoiceFactory(),
                 new LegacyBillingGatewayAdapter(),
                 new CustomerRepository(),
                 new SubscriptionPlanRepository(),
@@ -89,7 +85,7 @@ namespace LegacyRenewalApp
             _taxCalculator.Apply(pricing, customer.Country);
             _minimumPricingPolicy.ApplyMinimumFinalAmount(pricing);
 
-            var invoice = _renewalInvoiceFactory.Create(
+            var invoice = RenewalInvoice.Create(
                 customer,
                 normalizedPlanCode,
                 normalizedPaymentMethod,
