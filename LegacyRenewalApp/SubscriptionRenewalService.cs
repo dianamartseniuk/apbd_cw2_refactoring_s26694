@@ -12,11 +12,13 @@ namespace LegacyRenewalApp
 
         public SubscriptionRenewalService(
             PricingCalculator pricingCalculator,
+            DiscountCalculator discountCalculator,
             IBillingGateway billingGateway,
             CustomerRepository customerRepository,
             SubscriptionPlanRepository subscriptionPlanRepository)
         {
             _pricingCalculator = pricingCalculator;
+            _discountCalculator = discountCalculator;
             _billingGateway = billingGateway;
             _customerRepository = customerRepository;
             _planRepository = subscriptionPlanRepository;
@@ -25,6 +27,7 @@ namespace LegacyRenewalApp
         public SubscriptionRenewalService()
             : this(
                 new PricingCalculator(),
+                new DiscountCalculator(),
                 new LegacyBillingGatewayAdapter(),
                 new CustomerRepository(),
                 new SubscriptionPlanRepository())
