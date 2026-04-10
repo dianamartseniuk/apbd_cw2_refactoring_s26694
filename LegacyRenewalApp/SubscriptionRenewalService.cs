@@ -4,27 +4,19 @@ namespace LegacyRenewalApp
 {
     public class SubscriptionRenewalService
     {
+        private readonly PricingCalculator _pricingCalculator;
         private readonly DiscountCalculator _discountCalculator;
-        private readonly PaymentFeeCalculator _paymentFeeCalculator;
-        private readonly TaxCalculator _taxCalculator;
         private readonly IBillingGateway _billingGateway;
-        private readonly SupportFeeCalculator _supportFeeCalculator;
         private readonly CustomerRepository _customerRepository;
         private readonly SubscriptionPlanRepository _planRepository;
 
         public SubscriptionRenewalService(
-            DiscountCalculator discountCalculator,
-            SupportFeeCalculator supportFeeCalculator,
-            PaymentFeeCalculator paymentFeeCalculator,
-            TaxCalculator taxCalculator,
+            PricingCalculator pricingCalculator,
             IBillingGateway billingGateway,
             CustomerRepository customerRepository,
             SubscriptionPlanRepository subscriptionPlanRepository)
         {
-            _discountCalculator = discountCalculator;
-            _supportFeeCalculator = supportFeeCalculator;
-            _paymentFeeCalculator = paymentFeeCalculator;
-            _taxCalculator = taxCalculator;
+            _pricingCalculator = pricingCalculator;
             _billingGateway = billingGateway;
             _customerRepository = customerRepository;
             _planRepository = subscriptionPlanRepository;
@@ -32,10 +24,7 @@ namespace LegacyRenewalApp
 
         public SubscriptionRenewalService()
             : this(
-                new DiscountCalculator(),
-                new SupportFeeCalculator(),
-                new PaymentFeeCalculator(),
-                new TaxCalculator(),
+                new PricingCalculator(),
                 new LegacyBillingGatewayAdapter(),
                 new CustomerRepository(),
                 new SubscriptionPlanRepository())
@@ -74,11 +63,11 @@ namespace LegacyRenewalApp
                 seatCount,
                 useLoyaltyPoints);
 
-            pricing.ApplyMinimumDiscountedSubtotal();
-            _supportFeeCalculator.Apply(pricing, includePremiumSupport, normalizedPlanCode);
-            _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
-            _taxCalculator.Apply(pricing, customer.Country);
-            pricing.ApplyMinimumFinalAmount();
+            _pricingCalculator.ApplyMinimumDiscountedSubtotal(pricing);
+            _pricingCalculator.ApplySupportFee(pricing, includePremiumSupport, normalizedPlanCode);
+            _pricingCalculator.ApplyPaymentFee(pricing, normalizedPaymentMethod);
+            _pricingCalculator.ApplyTax(pricing, customer.Country);
+            _pricingCalculator.ApplyMinimumFinalAmount(pricing);
 
             var invoice = RenewalInvoice.Create(
                 customer,

@@ -19,25 +19,5 @@ namespace LegacyRenewalApp
                 NoteBuilder.AddRangeFromText(value);
             }
         }
-
-        public void ApplyMinimumDiscountedSubtotal()
-        {
-            SubtotalAfterDiscount = BaseAmount - DiscountAmount;
-
-            if (SubtotalAfterDiscount < 300m)
-            {
-                SubtotalAfterDiscount = 300m;
-                NoteBuilder.Add("minimum discounted subtotal applied");
-            }
-        }
-
-        public void ApplyMinimumFinalAmount()
-        {
-            if (FinalAmount < 500m)
-            {
-                FinalAmount = 500m;
-                NoteBuilder.Add("minimum invoice amount applied");
-            }
-        }
     }
 }
