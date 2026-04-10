@@ -8,7 +8,6 @@ namespace LegacyRenewalApp
         private readonly PaymentFeeCalculator _paymentFeeCalculator;
         private readonly TaxCalculator _taxCalculator;
         private readonly IBillingGateway _billingGateway;
-        private readonly MinimumPricingPolicy _minimumPricingPolicy;
         private readonly SupportFeeCalculator _supportFeeCalculator;
         private readonly CustomerRepository _customerRepository;
         private readonly SubscriptionPlanRepository _planRepository;
@@ -19,7 +18,6 @@ namespace LegacyRenewalApp
             SupportFeeCalculator supportFeeCalculator,
             PaymentFeeCalculator paymentFeeCalculator,
             TaxCalculator taxCalculator,
-            MinimumPricingPolicy minimumPricingPolicy,
             IBillingGateway billingGateway,
             CustomerRepository customerRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
@@ -29,7 +27,6 @@ namespace LegacyRenewalApp
             _supportFeeCalculator = supportFeeCalculator;
             _paymentFeeCalculator = paymentFeeCalculator;
             _taxCalculator = taxCalculator;
-            _minimumPricingPolicy = minimumPricingPolicy;
             _billingGateway = billingGateway;
             _customerRepository = customerRepository;
             _planRepository = subscriptionPlanRepository;
@@ -42,7 +39,6 @@ namespace LegacyRenewalApp
                 new SupportFeeCalculator(),
                 new PaymentFeeCalculator(),
                 new TaxCalculator(),
-                new MinimumPricingPolicy(),
                 new LegacyBillingGatewayAdapter(),
                 new CustomerRepository(),
                 new SubscriptionPlanRepository(),
@@ -79,11 +75,11 @@ namespace LegacyRenewalApp
                 seatCount,
                 useLoyaltyPoints);
 
-            _minimumPricingPolicy.ApplyMinimumDiscountedSubtotal(pricing);
+            pricing.ApplyMinimumDiscountedSubtotal();
             _supportFeeCalculator.Apply(pricing, includePremiumSupport, normalizedPlanCode);
             _paymentFeeCalculator.Apply(pricing, normalizedPaymentMethod);
             _taxCalculator.Apply(pricing, customer.Country);
-            _minimumPricingPolicy.ApplyMinimumFinalAmount(pricing);
+            pricing.ApplyMinimumFinalAmount();
 
             var invoice = RenewalInvoice.Create(
                 customer,
