@@ -1,38 +1,28 @@
 using System;
+using System.Collections.Generic;
 
 namespace LegacyRenewalApp
 {
     public class PaymentFeeCalculator
     {
+        private static readonly Dictionary<string, (decimal rate, string note)> PaymentMethods = new()
+        {
+            ["CARD"] = (0.02m, "card payment fee"),
+            ["BANK_TRANSFER"] = (0.01m, "bank transfer fee"),
+            ["PAYPAL"] = (0.035m, "paypal fee"),
+            ["INVOICE"] = (0m, "invoice payment")
+        };
+
         public void Apply(PricingBreakdown pricing, string normalizedPaymentMethod)
         {
-            decimal feeBase = pricing.SubtotalAfterDiscount + pricing.SupportFee;
-
-            switch (normalizedPaymentMethod)
+            if (!PaymentMethods.TryGetValue(normalizedPaymentMethod, out var config))
             {
-                case "CARD":
-                    pricing.PaymentFee = feeBase * 0.02m;
-                    pricing.NoteBuilder.Add("card payment fee");
-                    break;
-
-                case "BANK_TRANSFER":
-                    pricing.PaymentFee = feeBase * 0.01m;
-                    pricing.NoteBuilder.Add("bank transfer fee");
-                    break;
-
-                case "PAYPAL":
-                    pricing.PaymentFee = feeBase * 0.035m;
-                    pricing.NoteBuilder.Add("paypal fee");
-                    break;
-
-                case "INVOICE":
-                    pricing.PaymentFee = 0m;
-                    pricing.NoteBuilder.Add("invoice payment");
-                    break;
-
-                default:
-                    throw new ArgumentException("Unsupported payment method");
+                throw new ArgumentException("Unsupported payment method");
             }
+
+            decimal feeBase = pricing.SubtotalAfterDiscount + pricing.SupportFee;
+            pricing.PaymentFee = feeBase * config.rate;
+            pricing.NoteBuilder.Add(config.note);
         }
     }
 }
