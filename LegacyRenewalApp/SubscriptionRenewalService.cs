@@ -11,7 +11,6 @@ namespace LegacyRenewalApp
         private readonly SupportFeeCalculator _supportFeeCalculator;
         private readonly CustomerRepository _customerRepository;
         private readonly SubscriptionPlanRepository _planRepository;
-        private readonly RenewalRequestValidator _validator;
 
         public SubscriptionRenewalService(
             DiscountCalculator discountCalculator,
@@ -20,8 +19,7 @@ namespace LegacyRenewalApp
             TaxCalculator taxCalculator,
             IBillingGateway billingGateway,
             CustomerRepository customerRepository,
-            SubscriptionPlanRepository subscriptionPlanRepository,
-            RenewalRequestValidator validator)
+            SubscriptionPlanRepository subscriptionPlanRepository)
         {
             _discountCalculator = discountCalculator;
             _supportFeeCalculator = supportFeeCalculator;
@@ -30,7 +28,6 @@ namespace LegacyRenewalApp
             _billingGateway = billingGateway;
             _customerRepository = customerRepository;
             _planRepository = subscriptionPlanRepository;
-            _validator = validator;
         }
 
         public SubscriptionRenewalService()
@@ -41,8 +38,7 @@ namespace LegacyRenewalApp
                 new TaxCalculator(),
                 new LegacyBillingGatewayAdapter(),
                 new CustomerRepository(),
-                new SubscriptionPlanRepository(),
-                new RenewalRequestValidator())
+                new SubscriptionPlanRepository())
         {
         }
         public RenewalInvoice CreateRenewalInvoice(
@@ -53,7 +49,10 @@ namespace LegacyRenewalApp
             bool includePremiumSupport,
             bool useLoyaltyPoints)
         {
-            _validator.Validate(customerId, planCode, seatCount, paymentMethod);
+            EnsurePositive(customerId, "Customer id must be positive");
+            EnsureRequired(planCode, "Plan code is required");
+            EnsurePositive(seatCount, "Seat count must be positive");
+            EnsureRequired(paymentMethod, "Payment method is required");
 
             string normalizedPlanCode = Normalize(planCode);
             string normalizedPaymentMethod = Normalize(paymentMethod);
@@ -93,7 +92,22 @@ namespace LegacyRenewalApp
             SendInvoiceEmail(customer, invoice, normalizedPlanCode);
 
             return invoice;
-        }        
+        }  
+        private static void EnsurePositive(int value, string message)
+        {
+            if (value <= 0)
+            {
+                throw new ArgumentException(message);
+            }
+        }
+
+        private static void EnsureRequired(string value, string message)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(message);
+            }
+        }      
         private static string Normalize(string input)
         {
             return input.Trim().ToUpperInvariant();
