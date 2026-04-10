@@ -65,7 +65,7 @@ namespace LegacyRenewalApp
             var customer = _customerRepository.GetById(customerId);
             var plan = _planRepository.GetByCode(normalizedPlanCode);
 
-            ValidateCustomerCanRenew(customer);
+            customer.EnsureCanRenew();
 
             var pricing = new PricingBreakdown
             {
@@ -101,13 +101,6 @@ namespace LegacyRenewalApp
         private static string Normalize(string input)
         {
             return input.Trim().ToUpperInvariant();
-        }
-        private static void ValidateCustomerCanRenew(Customer customer)
-        {
-            if (!customer.IsActive)
-            {
-                throw new InvalidOperationException("Inactive customers cannot renew subscriptions");
-            }        
         }
         private void SaveInvoice(RenewalInvoice invoice)
         {
