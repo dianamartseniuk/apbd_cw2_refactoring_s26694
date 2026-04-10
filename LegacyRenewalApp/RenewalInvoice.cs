@@ -17,6 +17,41 @@ namespace LegacyRenewalApp
         public decimal FinalAmount { get; set; }
         public string Notes { get; set; } = string.Empty;
         public DateTime GeneratedAt { get; set; }
+        public static RenewalInvoice Create(
+            Customer customer,
+            string normalizedPlanCode,
+            string normalizedPaymentMethod,
+            int seatCount,
+            int customerId,
+            PricingBreakdown pricing)
+        {
+            return new RenewalInvoice
+            {
+                InvoiceNumber = GenerateInvoiceNumber(customerId, normalizedPlanCode),
+                CustomerName = customer.FullName,
+                PlanCode = normalizedPlanCode,
+                PaymentMethod = normalizedPaymentMethod,
+                SeatCount = seatCount,
+                BaseAmount = RoundMoney(pricing.BaseAmount),
+                DiscountAmount = RoundMoney(pricing.DiscountAmount),
+                SupportFee = RoundMoney(pricing.SupportFee),
+                PaymentFee = RoundMoney(pricing.PaymentFee),
+                TaxAmount = RoundMoney(pricing.TaxAmount),
+                FinalAmount = RoundMoney(pricing.FinalAmount),
+                Notes = pricing.Notes.Trim(),
+                GeneratedAt = DateTime.UtcNow
+            };
+        }
+
+        private static string GenerateInvoiceNumber(int customerId, string normalizedPlanCode)
+        {
+            return $"INV-{DateTime.UtcNow:yyyyMMdd}-{customerId}-{normalizedPlanCode}";
+        }
+
+        private static decimal RoundMoney(decimal value)
+        {
+            return Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        }
 
         public override string ToString()
         {
